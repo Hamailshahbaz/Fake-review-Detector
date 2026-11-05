@@ -1,0 +1,24 @@
+# Core
+pandas
+numpy
+scikit-learn
+pyyaml
+python-dotenv
+tqdm
+# Deep learning
+torch
+transformers
+datasets
+accelerate
+# Explainability
+shap
+captum
+# Plots + app
+matplotlib
+seaborn
+streamlit
+# LLM (synthetic data + optional zero-shot baseline)
+openai
+# Testing
+pytest
+# TODO: pin exact versions once everyone's environment works (pip freeze > requirements.txt)
