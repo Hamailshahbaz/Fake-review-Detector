@@ -19,8 +19,7 @@ cp .env.example .env                                 # then put your own OpenAI 
 ```
 
 ## Get the data
-Datasets are NOT in GitHub. Download from the shared Drive folder (or the links in the proposal)
-and place them like this:
+Datasets are NOT in GitHub.
 ```
 data/raw/salminen/        data/raw/opspam/
 data/raw/uci_roman_urdu/  data/raw/ruwv_nsr/
@@ -119,11 +118,11 @@ fake-review-detector/
 ```
 
 ## Folder guide
-| Folder | What lives there | Owner |
-|---|---|---|
-| `src/data/` | loading, cleaning, Roman Urdu normalization, synthetic data, splits | Member A |
-| `src/models/` | baseline, transformers, category model, fake model | Member B |
-| `src/explain/`, `src/evaluate/`, `app/` | explanations, metrics, web UI | Member C |
-| `src/pipeline.py` | glues everything together (everyone depends on it) | shared |
-| `scripts/` | command-line steps, run in numbered order | shared |
-| `docs/` | flow explanation, decisions log, report drafts | shared |
+| Folder | What lives there |
+|---|---|
+| `src/data/` | loading, cleaning, Roman Urdu normalization, synthetic data, splits |
+| `src/models/` | baseline, transformers, category model, fake model |
+| `src/explain/`, `src/evaluate/`, `app/` | explanations, metrics, web UI |
+| `src/pipeline.py` | glues everything together (everyone depends on it) |
+| `scripts/` | command-line steps, run in numbered order |
+| `docs/` | flow explanation, decisions log, report drafts |
