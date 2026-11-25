@@ -1,6 +1,3 @@
-# Converted from Category_Aware_Fake_Review_Detection_in_English (1).ipynb
-
-# %% [cell 1]
 
 # Data handling
 import pandas as pd
@@ -31,7 +28,6 @@ import joblib
 
 from pathlib import Path
 
-# Colab's display() helper is not available in a normal Python script.
 try:
     display
 except NameError:
@@ -44,8 +40,6 @@ if not (DATA_DIR / "en_train.csv").exists() and (COLAB_DATA_DIR / "en_train.csv"
     DATA_DIR = COLAB_DATA_DIR
 
 print("Libraries imported successfully!")
-
-# %% [cell 2]
 
 # Check dataset shapes
 en_train = pd.read_csv(DATA_DIR / "en_train.csv")
@@ -61,8 +55,6 @@ display(en_train.head())
 # Check column names
 print("\nColumns:", en_train.columns.tolist())
 
-# %% [cell 3]
-
 print("Training label distribution:")
 print(en_train['label'].value_counts())
 
@@ -71,8 +63,6 @@ print(en_train['label'].value_counts(normalize=True) * 100)
 
 print("\nUnique labels:")
 print(en_train['label'].unique())
-
-# %% [cell 4]
 
 # Extract review text
 X_train = en_train['review_text']
@@ -88,11 +78,7 @@ print("Training samples:", len(X_train))
 print("Validation samples:", len(X_val))
 print("Testing samples:", len(X_test))
 
-# %% [cell 5]
-
 # fake/genuine label classification:
-
-# %% [cell 6]
 
 # Initialize TF-IDF Vectorizer
 tfidf = TfidfVectorizer(
@@ -118,8 +104,6 @@ print("Training matrix:", X_train_tfidf.shape)
 print("Validation matrix:", X_val_tfidf.shape)
 print("Testing matrix:", X_test_tfidf.shape)
 
-# %% [cell 7]
-
 # Initialize Logistic Regression
 lr_model = LogisticRegression(
     max_iter=1000,
@@ -130,8 +114,6 @@ lr_model = LogisticRegression(
 lr_model.fit(X_train_tfidf, y_train)
 
 print("Logistic Regression training completed!")
-
-# %% [cell 8]
 
 # IMPORTANT:
 # Change this if your Part 1 label mapping is different.
@@ -180,8 +162,6 @@ print("ROC-AUC:", roc_auc_score(
     val_probabilities
 ))
 
-# %% [cell 9]
-
 genuine_label = next(label for label in lr_model.classes_
     if label != FAKE_LABEL)
 
@@ -192,8 +172,6 @@ print(classification_report(
     target_names=['Genuine', 'Fake'],
     zero_division=0
 ))
-
-# %% [cell 10]
 
 cm = confusion_matrix(
     y_val,
@@ -217,8 +195,6 @@ plt.ylabel("Actual Label")
 plt.title("TF-IDF + Logistic Regression - Validation Confusion Matrix")
 
 plt.show()
-
-# %% [cell 11]
 
 # Predict probabilities on test data
 test_probabilities = lr_model.predict_proba(X_test_tfidf)[:, fake_class_index]
@@ -263,8 +239,6 @@ print(classification_report(
     zero_division=0
 ))
 
-# %% [cell 12]
-
 # Save TF-IDF vectorizer
 joblib.dump(tfidf, PROJECT_DIR / 'english_tfidf_vectorizer.pkl')
 
@@ -272,8 +246,6 @@ joblib.dump(tfidf, PROJECT_DIR / 'english_tfidf_vectorizer.pkl')
 joblib.dump(lr_model, PROJECT_DIR / 'english_logistic_regression.pkl')
 
 print("Models saved successfully!")
-
-# %% [cell 13]
 
 fake_review_df = pd.DataFrame({
     'review_text': en_test['review_text'].values,
@@ -295,18 +267,12 @@ fake_review_df['predicted_label'] = fake_review_df['predicted_label'].map({
 
 display(fake_review_df.head(20))
 
-# %% [cell 14]
-
 # Product Category Prediction
-
-# %% [cell 15]
 
 print("Number of categories:", en_train['category'].nunique())
 
 print("\nCategory distribution:")
 print(en_train['category'].value_counts())
-
-# %% [cell 16]
 
 # Category labels
 y_train_cat = en_train['category']
@@ -317,7 +283,6 @@ print("Training categories:", y_train_cat.nunique())
 print("Validation categories:", y_val_cat.nunique())
 print("Testing categories:", y_test_cat.nunique())
 
-# %% [cell 17]
 
 # Initialize category classifier
 category_model = LogisticRegression(
@@ -332,8 +297,6 @@ category_model.fit(
 )
 
 print("Category model training completed!")
-
-# %% [cell 18]
 
 from sklearn.metrics import accuracy_score, f1_score
 
@@ -362,8 +325,6 @@ print(classification_report(
     zero_division=0
 ))
 
-# %% [cell 19]
-
 # Create a DataFrame with actual and predicted categories
 category_results = pd.DataFrame({
     'review_text': en_val['review_text'].values,
@@ -377,13 +338,9 @@ category_results['correct_prediction'] = (category_results['original_category']=
 # Display results
 display(category_results.head(20))
 
-# %% [cell 20]
-
 category_results.to_csv(PROJECT_DIR / "english_category_predictions.csv", index=False)
 
 print("Category prediction results saved!")
-
-# %% [cell 21]
 
 from sklearn.metrics import ConfusionMatrixDisplay
 
@@ -401,11 +358,7 @@ plt.title("Product Category Prediction - Validation")
 plt.tight_layout()
 plt.show()
 
-# %% [cell 22]
-
 # Category-Aware Fake Review Detection.
-
-# %% [cell 23]
 
 from sklearn.model_selection import StratifiedKFold, cross_val_predict
 from sklearn.base import clone
@@ -446,8 +399,6 @@ display(category_check.head(10))
 print("\nOOF Category Accuracy:",
       accuracy_score(y_train_cat, train_cat_predictions))
 
-# %% [cell 24]
-
 # Predict categories for validation data
 val_cat_predictions = category_model.predict(X_val_tfidf)
 
@@ -457,8 +408,6 @@ test_cat_predictions = category_model.predict(X_test_tfidf)
 print("Validation category predictions completed!")
 print("Test category predictions completed!")
 
-# %% [cell 25]
-
 category_predictions_df = pd.DataFrame({
     'review_text': en_val['review_text'].values,
     'original_category': en_val['category'].values,
@@ -466,8 +415,6 @@ category_predictions_df = pd.DataFrame({
 })
 
 display(category_predictions_df.head(10))
-
-# %% [cell 26]
 
 from sklearn.preprocessing import OneHotEncoder
 from scipy.sparse import hstack
@@ -505,8 +452,6 @@ print("Training category features:", X_train_cat.shape)
 print("Validation category features:", X_val_cat.shape)
 print("Testing category features:", X_test_cat.shape)
 
-# %% [cell 27]
-
 # Combine text and category features
 X_train_combined = hstack([
     X_train_tfidf,
@@ -529,8 +474,6 @@ print("Training:", X_train_combined.shape)
 print("Validation:", X_val_combined.shape)
 print("Testing:", X_test_combined.shape)
 
-# %% [cell 28]
-
 # Initialize category-aware classifier
 category_aware_model = LogisticRegression(
     max_iter=1000,
@@ -545,8 +488,6 @@ category_aware_model.fit(
 
 print("Category-aware fake review model trained successfully!")
 
-# %% [cell 29]
-
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -607,8 +548,6 @@ print(classification_report(
     zero_division=0
 ))
 
-# %% [cell 30]
-
 from sklearn.metrics import (
     accuracy_score,
     precision_score,
@@ -668,8 +607,6 @@ print(classification_report(
     target_names=['Genuine', 'Fake'],
     zero_division=0
 ))
-
-# %% [cell 31]
 
 # Predict fake probabilities
 test_aware_probabilities = category_aware_model.predict_proba(
@@ -715,8 +652,6 @@ print(classification_report(
     zero_division=0
 ))
 
-# %% [cell 32]
-
 # Find the column index corresponding to the Fake label
 FAKE_LABEL = 1
 
@@ -724,8 +659,6 @@ fake_index_baseline = list(lr_model.classes_).index(FAKE_LABEL)
 
 print("Model classes:", lr_model.classes_)
 print("Fake label index:", fake_index_baseline)
-
-# %% [cell 33]
 
 # Baseline Model 1 test probabilities
 baseline_test_probabilities = lr_model.predict_proba(
@@ -763,8 +696,6 @@ test_comparison = pd.DataFrame({
 
 display(test_comparison.round(4))
 
-# %% [cell 34]
-
 baseline_f1 = f1_score(
     y_test, baseline_test_predictions, pos_label=FAKE_LABEL
 )
@@ -778,8 +709,6 @@ improvement = (aware_f1 - baseline_f1) * 100
 print(f"Baseline F1 Score: {baseline_f1:.4f}")
 print(f"Category-Aware F1 Score: {aware_f1:.4f}")
 print(f"F1 Improvement: {improvement:+.2f} percentage points")
-
-# %% [cell 35]
 
 cm = confusion_matrix(
     y_test,
@@ -802,8 +731,6 @@ plt.xlabel("Predicted Label")
 plt.ylabel("Actual Label")
 plt.title("Category-Aware Fake Review Detection")
 plt.show()
-
-# %% [cell 36]
 
 category_aware_results = pd.DataFrame({
     'review_text': en_test['review_text'].values,
