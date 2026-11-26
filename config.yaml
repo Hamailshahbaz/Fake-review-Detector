@@ -11,9 +11,9 @@ paths:
   results: results
 
 split:
-  train: 0.8
-  val: 0.1
-  test: 0.1
+  train: 0.7
+  val: 0.15
+  test: 0.15
   stratify_by: [label, category]
 
 fake_model:
