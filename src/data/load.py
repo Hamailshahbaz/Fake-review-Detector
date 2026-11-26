@@ -17,12 +17,16 @@ variant -> standard spelling).
 """
 
 
+import os
+import pandas as pd
+
+
 def load_salminen(raw_dir):
-    raise NotImplementedError
+    return pd.read_csv(os.path.join(raw_dir, "fake reviews dataset.csv"))
 
 
 def load_opspam(raw_dir):
-    raise NotImplementedError
+    return pd.read_csv(os.path.join(raw_dir, "deceptive-opinion.csv"))
 
 
 def load_uci_roman_urdu(raw_dir):

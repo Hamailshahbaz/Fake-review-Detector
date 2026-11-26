@@ -1,0 +1,11 @@
+﻿# Data: push only raw/, keep the other data folders empty
+data/interim/*
+data/processed/*
+data/synthetic/*
+!data/**/.gitkeep
+# Python
+__pycache__/
+*.pyc
+.venv/
+venv/
+.ipynb_checkpoints/
