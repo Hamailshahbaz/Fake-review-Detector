@@ -1,34 +1,61 @@
-# Shared settings. Everyone reads from here so our runs are comparable.
+# Shared settings for the whole project (seeds, paths, thresholds, model names).
 seed: 42
-seeds_for_final_results: [42, 7, 123]   # average final test results over these
 
 paths:
-  raw: data/raw
-  interim: data/interim
-  processed: data/processed
-  synthetic: data/synthetic
-  models: models
-  results: results
+  data_dir: data/processed        # expects en_train.csv, en_val.csv, en_test.csv (and ur_*.csv)
+  models_dir: models              # saved checkpoints (not in GitHub)
+  results_dir: results            # metrics/, figures/
 
-split:
-  train: 0.7
-  val: 0.15
-  test: 0.15
-  stratify_by: [label, category]
+# Where each language's split CSVs live: {dir}/{prefix}_{train,val,test}.csv
+languages:
+  en: {dir: data/processed, prefix: en}
+  ur: {dir: data/synthetic, prefix: ru}    # Roman Urdu; change to data/processed + ur when final
 
-fake_model:
-  threshold: 0.5            # score >= threshold -> "fake"; tune on validation set
+# Column names in the split CSVs: the FIRST candidate that exists is used, so you rarely need to edit this.
+# Labels can be 0/1 (1 = fake), fake/genuine, deceptive/truthful or CG/OR (CG = fake).
+columns:
+  text: [review_text, text_, text, clean_text, review]
+  label: [label, deceptive, is_fake]
+  category: [category, product_category]
 
-models:
+# TF-IDF is shared by the category model and the baseline fake model.
+tfidf:
+  lowercase: true
+  strip_accents: unicode
+  ngram_range: [1, 2]
+  max_features: 100000
+  min_df: 2
+  max_df: 0.95
+  sublinear_tf: true
+
+# Per-language overrides. Roman Urdu has many spelling variants, so char n-grams
+# can help. Uncomment to try:
+# tfidf_overrides:
+#   ur:
+#     analyzer: char_wb
+#     ngram_range: [2, 5]
+
+category_model:                   # Stage 1
+  C: 1.0
+  max_iter: 2000
+  class_weight: null
+  oof_folds: 5                    # out-of-fold predictions (only used if category_source: oof)
+
+fake_model:                       # Stage 2
+  threshold: tune                 # "tune" = best F1 on VALIDATION, or a fixed number like 0.5
+  category_source: true           # categories used to TRAIN stage 2: "true" (gold) or "oof" (predicted, out-of-fold)
   baseline:
-    tfidf_word_ngrams: [1, 2]
-    tfidf_char_ngrams: [2, 5]
-  english_transformer: distilbert-base-uncased    # try roberta-base later
-  roman_urdu_transformer: xlm-roberta-base        # or bert-base-multilingual-cased
-  max_length: 256
-  batch_size: 16
-  learning_rate: 2.0e-5
-  epochs: 3
-
-llm:
-  model: gpt-4o-mini        # for synthetic Roman Urdu + optional zero-shot baseline
+    C: 1.0
+    max_iter: 1000
+    class_weight: null
+    interactions: true            # also add category x word features (category-specific vocabulary)
+  transformer:
+    model_names:
+      en: distilbert-base-uncased
+      ur: xlm-roberta-base
+    max_length: 256
+    learning_rate: 2.0e-5
+    train_batch_size: 16
+    eval_batch_size: 32
+    epochs: 3
+    weight_decay: 0.01
