@@ -1,4 +1,4 @@
-"""Translate en_train.csv into Roman Urdu with gpt-4o-mini.  (Owner: Member A)
+"""Translate en_train.csv into Roman Urdu with gpt-4o-mini.
 
 Run from the project folder:
     python scripts/roman_urdu.py
@@ -15,7 +15,7 @@ from openai import OpenAI
 from concurrent.futures import ThreadPoolExecutor
 from tqdm import tqdm
 
-SPLIT = "test"      # later: "val", "test"
+SPLIT = "train"      # later: "val", "test"
 CHUNK = 1000
 
 load_dotenv(".env")
