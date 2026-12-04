@@ -19,18 +19,20 @@ cp .env.example .env                                 # then put your own OpenAI 
 ```
 
 ## Get the data
-Datasets are NOT in GitHub.
+Datasets are not all stored in GitHub.
 ```
-data/raw/salminen/        data/raw/opspam/
-data/raw/uci_roman_urdu/  data/raw/ruwv_nsr/
+data/raw/
+data/processed/
+data/synthetic/
 ```
+Run `python scripts/01_prepare_data.py` to generate and split the processed CSVs in `data/processed/` (`en_train.csv`, `en_val.csv`, `en_test.csv`, and `english_clean.csv`).
 
 ## Run order
 ```bash
 python scripts/01_prepare_data.py     # clean + split -> data/processed/
 python scripts/02_train_category.py   # Stage 1
 python scripts/03_train_fake.py       # Stage 2 (text-only AND category-aware)
-python scripts/04_evaluate.py         # metrics, per-category, cross-lingual
+python scripts/04_evaluate.py         # metrics, per-category, comparison & confusion matrices
 python scripts/05_run_explanations.py # explanations for human evaluation
 streamlit run app/streamlit_app.py    # demo UI
 ```
@@ -41,49 +43,41 @@ fake-review-detector/
 │
 ├── README.md                  # What the project is, how to install, how to run
 ├── requirements.txt           # All Python libraries (pinned versions)
-├── .gitignore                 # Ignore data/, models/, .env, __pycache__
+├── .gitignore                 # Ignore large artifacts/data/models/.env/__pycache__ as configured
 ├── .env.example               # Shows needed keys (OPENAI_API_KEY=...) but no real key
 ├── config.yaml                # Shared settings: seeds, paths, thresholds, model names
 │
-├── data/                      # NOT pushed to GitHub (too big). Shared via Drive.
-│   ├── raw/                   # Original downloads, never edited
-│   │   ├── salminen/
-│   │   ├── opspam/
-│   │   ├── uci_roman_urdu/
-│   │   └── ruwv_nsr/
-│   ├── interim/               # Cleaned but not yet split
-│   ├── processed/             # Final train/val/test CSVs
-│   │   ├── en_train.csv, en_val.csv, en_test.csv
-│   │   └── ur_train.csv, ur_val.csv, ur_test.csv
-│   └── synthetic/             # LLM-made Roman Urdu + the manually checked sample
+├── data/
+│   ├── raw/                   # Original raw CSV datasets (e.g., deceptive-opinion.csv, fake reviews dataset.csv)
+│   ├── processed/             # Cleaned data + final train/val/test CSVs (e.g., english_clean.csv, en_train.csv, en_val.csv, en_test.csv)
+│   └── synthetic/             # Roman Urdu splits and synthetic data (e.g., ru_train.csv, ru_val.csv, ru_test.csv)
 │
 ├── src/                       # All real code lives here (importable Python package)
 │   ├── data/
-│   │   ├── load.py            # One loader per dataset → same column format
-│   │   ├── clean.py           # lowercase, URL/noise removal
+│   │   ├── load.py            # Dataset loaders -> unified column format
+│   │   ├── clean.py           # Text cleaning and preprocessing
 │   │   ├── normalize_ur.py    # Roman Urdu spelling-variant normalization
-│   │   ├── synthetic.py       # LLM translate/transliterate to Roman Urdu
-│   │   └── split.py           # Stratified split by label + category
+│   │   ├── synthetic.py       # Synthetic / Roman Urdu data helpers
+│   │   └── split.py           # Stratified train/val/test splitting
 │   │
 │   ├── models/
-│   │   ├── baseline.py        # TF-IDF + Logistic Regression
-│   │   ├── transformer.py     # Fine-tuning BERT / XLM-R (shared training code)
-│   │   ├── category_model.py  # Stage 1: predict category
-│   │   ├── fake_model.py      # Stage 2: text + category → fakeness score
-│   │   └── zero_shot_llm.py   # Optional LLM baseline
+│   │   ├── baseline.py        # Shared TF-IDF vectorizer & Logistic Regression helpers
+│   │   ├── transformer.py     # Hugging Face transformer training & inference (text & pair inputs)
+│   │   ├── category_model.py  # Stage 1: predict category & out-of-fold categories
+│   │   └── fake_model.py      # Stage 2: text-only & category-aware fake-review scoring
 │   │
 │   ├── explain/
-│   │   ├── model_evidence.py  # LR coefficients, token attributions (SHAP/Captum)
-│   │   ├── linguistic_cues.py # Repetition, exaggerated praise, no product detail...
-│   │   └── generate.py        # Combines evidence → short readable explanation
+│   │   ├── model_evidence.py  # Word-level contributions for LR models (fake vs. genuine)
+│   │   ├── linguistic_cues.py # Writing-style and structural cues
+│   │   └── generate.py        # Combines evidence -> short readable explanation
 │   │
 │   ├── evaluate/
-│   │   ├── metrics.py         # Acc, P, R, F1, ROC-AUC, confusion matrix
-│   │   ├── per_category.py    # Per-category F1, text-only vs category-aware
-│   │   └── cross_lingual.py   # Train EN → test UR and reverse
+│   │   ├── metrics.py         # Binary/per-category metrics, F1 threshold tuning, confusion matrices
+│   │   ├── per_category.py    # Per-category breakdown & comparisons
+│   │   └── cross_lingual.py   # Cross-lingual evaluation utilities
 │   │
-│   ├── pipeline.py            # THE glue: batch of reviews → category → score → label → explanation
-│   └── utils.py               # Seeds, logging, file helpers
+│   ├── pipeline.py            # End-to-end batch inference glue
+│   └── utils.py               # Seeds, logging, config/split loading, path & JSON helpers
 │
 ├── scripts/                   # Command-line entry points (thin wrappers around src/)
 │   ├── 01_prepare_data.py
@@ -93,25 +87,16 @@ fake-review-detector/
 │   └── 05_run_explanations.py
 │
 ├── app/
-│   └── streamlit_app.py       # Web UI: paste/upload reviews → table with results
+│   └── streamlit_app.py       # Web UI: paste/upload reviews -> table with results
 │
-├── notebooks/                 # Exploration only (EDA, error analysis, plots)
-│   ├── 01_eda_english.ipynb
-│   ├── 02_eda_roman_urdu.ipynb
-│   └── 03_error_analysis.ipynb
-│
-├── models/                    # Saved checkpoints (NOT in GitHub, share via Drive/HF)
+├── models/                    # Saved trained models, metadata, and SHAP background samples
 │
 ├── results/
-│   ├── metrics/               # JSON/CSV of every experiment's scores
-│   ├── figures/               # Confusion matrices, ROC curves for the report
+│   ├── metrics/               # JSON/CSV scores, per-category F1, and test predictions
+│   ├── figures/               # Confusion matrices and plots for the report
 │   └── human_eval/            # Explanation rating sheets (1–5 scores)
 │
-├── tests/
-│   └── test_pipeline.py       # A few quick checks that nothing is broken
-│
 └── docs/
-    ├── proposal.pdf
     ├── FLOW.md                # Easy explanation of the flow: what, why, how
     ├── report/                # Final report drafts
     └── notes.md               # Decisions log ("we chose X because Y")
@@ -120,9 +105,11 @@ fake-review-detector/
 ## Folder guide
 | Folder | What lives there |
 |---|---|
+| `data/` | `raw/` source CSVs, `processed/` cleaned data and train/val/test splits, and `synthetic/`/Roman Urdu splits |
+| `models/` | saved Stage 1 category models, Stage 2 baseline/transformer models, and explanation background samples |
 | `src/data/` | loading, cleaning, Roman Urdu normalization, synthetic data, splits |
-| `src/models/` | baseline, transformers, category model, fake model |
+| `src/models/` | `baseline.py`, `transformer.py`, `category_model.py`, `fake_model.py` |
 | `src/explain/`, `src/evaluate/`, `app/` | explanations, metrics, web UI |
-| `src/pipeline.py` | glues everything together (everyone depends on it) |
+| `src/pipeline.py` | glues everything together |
 | `scripts/` | command-line steps, run in numbered order |
 | `docs/` | flow explanation, decisions log, report drafts |
