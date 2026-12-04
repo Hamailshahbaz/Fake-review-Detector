@@ -52,14 +52,14 @@ and easy explanations. Transformers are the upgrade.
 | Step | Do this | Output | Who |
 |---|---|---|---|
 | 0 | Create repo, agree on data format and pipeline output | repo + sample data | all |
-| 1 | Load, clean, normalize, split data | `data/processed/*.csv` | A |
-| 2 | Baseline: category + fake (text-only and category-aware) | first real numbers | B |
-| 3 | Fine-tune transformers (EN and UR) | better models in `models/` | B |
-| 4 | Build explanations (LR evidence + linguistic cues) | `src/explain/` | C |
-| 5 | Connect everything in `pipeline.py` | working end-to-end function | all |
+| 1 | Load, clean, normalize, split data | `data/processed/*.csv` | Ameer Hamza |
+| 2 | Baseline: category + fake (text-only and category-aware) | first real numbers | Sana Ahmed |
+| 3 | Fine-tune transformers (EN and UR) | better models in `models/` | Sana Ahmed |
+| 4 | Build explanations (LR evidence + linguistic cues) | `src/explain/` | Hamail Shahbaz |
+| 5 | Connect everything in `pipeline.py` | working end-to-end function | Hamail Shahbaz |
 | 6 | Evaluate: metrics, per-category, EN vs UR, cross-lingual, time | `results/` | C |
-| 7 | Human evaluation of explanations + error analysis | `results/human_eval/` | all |
-| 8 | Streamlit demo, report, final README | submission | all |
+| 7 | Human evaluation of explanations + error analysis | `results/human_eval/` | Hamail Shahbaz |
+| 8 | Streamlit demo, report, final README | submission | Hamail Shahbaz / all |
 
 ## 4. Three golden rules
 1. **Same data format and same output format for everyone.** This is what lets three people work in parallel.
