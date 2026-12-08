@@ -73,12 +73,14 @@ fake-review-detector/
 │   ├── pipeline.py            # End-to-end batch inference glue
 │   └── utils.py               # Seeds, logging, config/split loading, path & JSON helpers
 │
-├── scripts/                   # Command-line entry points (thin wrappers around src/)
-│   ├── 01_prepare_data.py
-│   ├── 02_train_category.py
-│   ├── 03_train_fake.py
-│   ├── 04_evaluate.py
-│   └── 05_run_explanations.py
+├── scripts/                   # Command-line entry points
+│   ├── 01_prepare_data.py     # Clean and split raw review datasets
+│   ├── 02_train_category.py   # Train Stage 1 product category classifier
+│   ├── 03_train_fake.py       # Train Stage 2 fake-review detector (baseline & transformer)
+│   ├── 04_evaluate.py         # Evaluate models and export metrics/predictions
+│   ├── 05_run_explanations.py # Generate batch explanations and linguistic/model evidence
+│   ├── 06_plot_comparisons.py # Generate evaluation comparison figures in results/figures/
+│   └── roman_urdu.py          # Translate English splits into synthetic Roman Urdu via gpt-4o-mini
 │
 ├── app/
 │   └── streamlit_app.py       # Web UI: paste/upload reviews -> table with results
