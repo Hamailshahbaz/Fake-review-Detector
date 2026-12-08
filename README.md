@@ -7,7 +7,6 @@ The system reads a batch of reviews and, for each one, returns:
 1. **Stage 1 - Category model:** reads the review text and guesses the product category (food, electronics, ...).
 2. **Stage 2 - Fake-review model:** reads the text AND the category and outputs a fakeness score.
 3. **Explainer:** shows why (important words + simple writing-style red flags).
-Read `docs/FLOW.md` for the full, easy explanation.
 
 ## Setup
 ```bash
@@ -44,7 +43,6 @@ fake-review-detector/
 ├── README.md                  # What the project is, how to install, how to run
 ├── requirements.txt           # All Python libraries (pinned versions)
 ├── .gitignore                 # Ignore large artifacts/data/models/.env/__pycache__ as configured
-├── .env.example               # Shows needed keys (OPENAI_API_KEY=...) but no real key
 ├── config.yaml                # Shared settings: seeds, paths, thresholds, model names
 │
 ├── data/
@@ -56,8 +54,6 @@ fake-review-detector/
 │   ├── data/
 │   │   ├── load.py            # Dataset loaders -> unified column format
 │   │   ├── clean.py           # Text cleaning and preprocessing
-│   │   ├── normalize_ur.py    # Roman Urdu spelling-variant normalization
-│   │   ├── synthetic.py       # Synthetic / Roman Urdu data helpers
 │   │   └── split.py           # Stratified train/val/test splitting
 │   │
 │   ├── models/
@@ -72,9 +68,7 @@ fake-review-detector/
 │   │   └── generate.py        # Combines evidence -> short readable explanation
 │   │
 │   ├── evaluate/
-│   │   ├── metrics.py         # Binary/per-category metrics, F1 threshold tuning, confusion matrices
-│   │   ├── per_category.py    # Per-category breakdown & comparisons
-│   │   └── cross_lingual.py   # Cross-lingual evaluation utilities
+│   │   └── metrics.py         # Binary/per-category metrics, F1 threshold tuning, confusion
 │   │
 │   ├── pipeline.py            # End-to-end batch inference glue
 │   └── utils.py               # Seeds, logging, config/split loading, path & JSON helpers
@@ -91,15 +85,10 @@ fake-review-detector/
 │
 ├── models/                    # Saved trained models, metadata, and SHAP background samples
 │
-├── results/
-│   ├── metrics/               # JSON/CSV scores, per-category F1, and test predictions
-│   ├── figures/               # Confusion matrices and plots for the report
-│   └── human_eval/            # Explanation rating sheets (1–5 scores)
-│
-└── docs/
-    ├── FLOW.md                # Easy explanation of the flow: what, why, how
-    ├── report/                # Final report drafts
-    └── notes.md               # Decisions log ("we chose X because Y")
+└── results/
+    ├── metrics/               # JSON/CSV scores, per-category F1, and test predictions
+    └── figures/               # Confusion matrices and plots for the report
+
 ```
 
 ## Folder guide
@@ -112,4 +101,3 @@ fake-review-detector/
 | `src/explain/`, `src/evaluate/`, `app/` | explanations, metrics, web UI |
 | `src/pipeline.py` | glues everything together |
 | `scripts/` | command-line steps, run in numbered order |
-| `docs/` | flow explanation, decisions log, report drafts |
