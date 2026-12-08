@@ -3,14 +3,15 @@
 Shared by the category model (Stage 1) and the baseline backend of the fake model (Stage 2),
 so the vectorizer / classifier settings live in exactly one place (config.yaml).
 """
-import numpy as np
 from __future__ import annotations
 
+import numpy as np
 from sklearn.feature_extraction.text import TfidfVectorizer
 from sklearn.linear_model import LogisticRegression
 from sklearn.metrics import precision_recall_curve
 
 from src.utils import FAKE_LABEL, GENUINE_LABEL
+
 
 def build_vectorizer(cfg: dict, language: str) -> TfidfVectorizer:
     params = dict(cfg["tfidf"])
