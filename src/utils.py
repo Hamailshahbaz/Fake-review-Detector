@@ -109,10 +109,16 @@ def load_split(language: str, split: str, cfg: dict) -> pd.DataFrame:
     """Load a split CSV and return STANDARD columns: text, label (1 = fake), category."""
     path = split_path(language, split, cfg)
     if not path.is_file():
-        raise FileNotFoundError(f"{path} not found. Check `languages:` in config.yaml / run scripts/01_prepare_data.py.")
+        raise FileNotFoundError(
+            f"{path} not found. Check `languages:` in config.yaml / run scripts/01_prepare_data.py."
+        )
     raw = pd.read_csv(path)
     cols = cfg["columns"]
-    text_col = _pick(raw, cols["text"], "text")
+    text_candidates = list(cols["text"]) if isinstance(cols["text"], (list, tuple)) else [cols["text"]]
+    if "review_text" not in text_candidates:
+        text_candidates.append("review_text")
+
+    text_col = _pick(raw, text_candidates, "text")
     label_col = _pick(raw, cols["label"], "label")
     cat_col = _pick(raw, cols["category"], "category", required=False)
 
