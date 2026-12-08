@@ -128,7 +128,7 @@ def predict_fake_probabilities(model, features):
 
 
 def run_baseline_model(X_train_tfidf, y_train, X_val_tfidf, y_val,
-                       X_test_tfidf, y_test):
+                       X_test_tfidf, y_test, model_path=None):
     model = train_baseline_model(X_train_tfidf, y_train)
 
     val_predictions, val_probabilities = predict_fake_probabilities(
@@ -151,6 +151,9 @@ def run_baseline_model(X_train_tfidf, y_train, X_val_tfidf, y_val,
         "BASELINE MODEL - FINAL TEST RESULTS",
     )
 
-    joblib.dump(model, PROJECT_DIR / "english_logistic_regression.pkl")
+    joblib.dump(
+        model,
+        model_path or PROJECT_DIR / "english_logistic_regression.pkl",
+    )
     return model, val_predictions, val_probabilities, test_predictions, test_probabilities, val_metrics, test_metrics
 

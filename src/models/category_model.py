@@ -53,6 +53,7 @@ def run_category_model(
     X_val_tfidf,
     y_val_category,
     X_test_tfidf,
+    model_path=None,
 ):
     model = train_category_model(X_train_tfidf, y_train_category)
     val_predictions, val_metrics = evaluate_category_model(
@@ -68,7 +69,10 @@ def run_category_model(
     val_probabilities = model.predict_proba(X_val_tfidf)
     test_probabilities = model.predict_proba(X_test_tfidf)
 
-    joblib.dump(model, PROJECT_DIR / "english_category_model.pkl")
+    joblib.dump(
+        model,
+        model_path or PROJECT_DIR / "english_category_model.pkl",
+    )
     metrics = {
         "validation": val_metrics,
         "train_oof": {"Accuracy": oof_accuracy},

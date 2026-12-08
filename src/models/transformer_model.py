@@ -1,5 +1,6 @@
 import argparse
 import shutil
+from pathlib import Path
 
 import joblib
 import numpy as np
@@ -236,7 +237,38 @@ def build_model_comparison(
 
 MODEL_NAME = "distilbert-base-uncased"
 MAX_LENGTH = 256
-MODEL_DIR = PROJECT_DIR / "final_distilbert_fake_review"
+MINIMUM_MODEL_DISK_GB = 1.0
+
+
+def _available_disk_bytes(path):
+    path = Path(path)
+    while not path.exists():
+        path = path.parent
+    return shutil.disk_usage(path).free
+
+
+def _select_model_dir():
+    drive_mount = Path("/content/drive")
+    drive_model_dir = PROJECT_DIR / "final_distilbert_fake_review"
+    if drive_mount.is_dir():
+        drive_free_gb = _available_disk_bytes(PROJECT_DIR) / (1024 ** 3)
+        if drive_free_gb < MINIMUM_MODEL_DISK_GB:
+            local_model_dir = Path("/content/final_distilbert_fake_review")
+            print(
+                f"Only {drive_free_gb:.2f} GB is free on Google Drive. "
+                "Saving the transformer model temporarily to "
+                f"{local_model_dir}; download it before the Colab runtime ends."
+            )
+            return local_model_dir
+    return drive_model_dir
+
+
+MODEL_DIR = _select_model_dir()
+CHECKPOINT_DIR = (
+    Path("/content/distilbert_fake_review_checkpoints")
+    if Path("/content/drive").is_dir()
+    else PROJECT_DIR / "distilbert_fake_review"
+)
 LEARNING_RATE = 2e-5
 TRAIN_BATCH_SIZE = 16
 EVAL_BATCH_SIZE = 16
@@ -251,17 +283,6 @@ def train_transformer_model(
     output_dir=None,
     force_retrain=False,
 ):
-    free_disk_gb = shutil.disk_usage(PROJECT_DIR).free / (1024 ** 3)
-    minimum_disk_gb = 4
-    if free_disk_gb < minimum_disk_gb:
-        raise RuntimeError(
-            f"Not enough disk space to download and run DistilBERT. "
-            f"Only {free_disk_gb:.2f} GB is available on C:, "
-            f"but at least {minimum_disk_gb} GB is recommended. "
-            "Free at least 4 GB, especially from the Windows cache or Downloads "
-            "folder, then run the command again."
-        )
-
     set_seed(SEED)
     en_train, en_val, en_test = load_datasets()
     data_hash = dataset_fingerprint([
@@ -307,6 +328,10 @@ def train_transformer_model(
         model = AutoModelForSequenceClassification.from_pretrained(
             str(MODEL_DIR)
         )
+        weights_path = MODEL_DIR / "model.pth"
+        if not weights_path.is_file():
+            torch.save(model.state_dict(), weights_path)
+            print("PyTorch state dict saved to:", weights_path)
         tokenizer = AutoTokenizer.from_pretrained(str(MODEL_DIR))
         predictions = cached_result["test_predictions"]
         probabilities = cached_result["test_probabilities"]
@@ -348,6 +373,26 @@ def train_transformer_model(
             "validation_metrics": validation_results,
             "test_metrics": test_metrics,
         }
+
+    checkpoint_dir = Path(output_dir) if output_dir is not None else CHECKPOINT_DIR
+    minimum_training_disk_gb = 4
+    training_disk_gb = _available_disk_bytes(checkpoint_dir) / (1024 ** 3)
+    if training_disk_gb < minimum_training_disk_gb:
+        raise RuntimeError(
+            "Not enough temporary disk space to train DistilBERT. "
+            f"The checkpoint location is {checkpoint_dir}, where "
+            f"{training_disk_gb:.2f} GB is available; at least "
+            f"{minimum_training_disk_gb} GB is recommended."
+        )
+
+    minimum_model_disk_gb = MINIMUM_MODEL_DISK_GB
+    model_disk_gb = _available_disk_bytes(MODEL_DIR) / (1024 ** 3)
+    if model_disk_gb < minimum_model_disk_gb:
+        raise RuntimeError(
+            "Not enough space to save the trained DistilBERT model. "
+            f"The model location is {MODEL_DIR}, where {model_disk_gb:.2f} GB "
+            f"is available; at least {minimum_model_disk_gb:.1f} GB is required."
+        )
 
     tokenizer = AutoTokenizer.from_pretrained(model_name)
     model = AutoModelForSequenceClassification.from_pretrained(
@@ -393,7 +438,6 @@ def train_transformer_model(
     )
 
     TrainingArguments = transformers.TrainingArguments
-    checkpoint_dir = output_dir or PROJECT_DIR / "distilbert_fake_review"
     try:
         training_args = TrainingArguments(
             output_dir=str(checkpoint_dir),
@@ -474,7 +518,10 @@ def train_transformer_model(
 
     trainer.save_model(str(MODEL_DIR))
     tokenizer.save_pretrained(str(MODEL_DIR))
+    weights_path = MODEL_DIR / "model.pth"
+    torch.save(trainer.model.state_dict(), weights_path)
     print("Best DistilBERT model weights saved to:", MODEL_DIR)
+    print("PyTorch state dict saved to:", weights_path)
 
     predictions_frame = _transformer_predictions_frame(
         en_test,

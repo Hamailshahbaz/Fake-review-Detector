@@ -35,6 +35,28 @@ python scripts/05_run_explanations.py # explanations for human evaluation
 streamlit run app/streamlit_app.py    # demo UI
 ```
 
+## Train the Roman Urdu models
+The synthetic Roman Urdu train/validation/test splits are already available under
+`data/synthetic/`. Train the TF-IDF baseline, category classifier, category-aware
+classifier, and XLM-R transformer with:
+```bash
+python src/models/roman_urdu.py --model all
+```
+Choose one with `--model baseline`, `category`, `category-aware`, or `transformer`.
+The transformer option fine-tunes `xlm-roberta-base`; it may require a GPU and
+downloads the model on the first run. Models, test predictions, and validation-
+tuned metrics are saved under `models/roman_urdu/`, separately from English
+artifacts. Existing model results are reused when the dataset and training code
+are unchanged. Running `--model all` also prints and saves test-set comparison
+tables for the text-only, category-aware, and XLM-R models. Add `--force-retrain`
+to train the selected model(s) again.
+Transformer checkpoints also export their best PyTorch state dict as `model.pth`
+alongside the Hugging Face config and tokenizer files. The TF-IDF classifiers
+remain saved as `.joblib`/`.pkl` files. In Colab, temporary English transformer
+checkpoints use `/content`. If Drive has less than 1 GB free, the final English
+transformer model is also saved temporarily under `/content`; download it before
+the Colab runtime ends.
+
 ## Repo structure
 ```
 fake-review-detector/

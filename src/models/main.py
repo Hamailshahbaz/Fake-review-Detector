@@ -127,6 +127,7 @@ def run_cached(
     else:
         cached_result = load_cached_result(name, signature)
         if cached_result is not None:
+            print(f"Reusing saved results for {name}.")
             return cached_result
         print(f"Training {name} and saving results.")
 
