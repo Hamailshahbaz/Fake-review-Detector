@@ -10,9 +10,6 @@ TODO: stratified_split(df, train, val, test, seed)
 
 from sklearn.model_selection import train_test_split
 
-def stratified_split(df, train=0.8, val=0.1, test=0.1, seed=42):
-    raise NotImplementedError
-
 
 def split_data(df):
     # combine label + category into one column to stratify on both

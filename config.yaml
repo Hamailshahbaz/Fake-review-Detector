@@ -2,7 +2,6 @@
 seed: 42
 
 paths:
-  data_dir: data/processed        # expects en_train.csv, en_val.csv, en_test.csv (and ur_*.csv)
   models_dir: models              # saved checkpoints (not in GitHub)
   results_dir: results            # metrics/, figures/
 
@@ -59,3 +58,22 @@ fake_model:                       # Stage 2
     eval_batch_size: 32
     epochs: 3
     weight_decay: 0.01
+
+# Explanations (src/explain, src/pipeline.py). Every key is optional - defaults live in src/explain/generate.py.
+explain:
+  mode: auto                      # auto = LLM when an API key is set, else template | llm | template (never call the API)
+  near_threshold: 0.20            # decision margin below this = "close call" (0 = on the threshold, 1 = score 0 or 1)
+  top_words: 3                    # words quoted in an explanation
+  evidence_top_n: 8               # words kept per direction (towards fake / towards genuine)
+  occlusion_max_words: 60         # transformer models: words probed one by one per review
+  llm:                            # any OpenAI-compatible endpoint; default = Groq free tier
+    provider: groq
+    base_url: https://api.groq.com/openai/v1
+    model: llama-3.1-8b-instant
+    api_key_env: GROQ_API_KEY     # the key is read from this environment variable (or st.secrets in the app)
+    timeout_s: 4.0                # hard deadline per call, then fall back to the template
+    max_tokens: 110
+    temperature: 0.2
+    cooldown_s: 60                # skip the API for this long after a timeout/error
+    cache_size: 512               # identical evidence -> cached answer, no API call
+    max_batch: 10                 # `auto` mode: larger batches use the template
