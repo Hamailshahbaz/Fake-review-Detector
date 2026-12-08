@@ -4,6 +4,12 @@ data/processed/*
 data/synthetic/*
 !data/synthetic/ru_*.csv
 !data/**/.gitkeep
+models/roman_urdu/
+src/models/saved_results/
+src/models/english_*.pkl
+src/models/english_category_aware_results.csv
+src/models/distilbert_fake_review/
+src/models/final_distilbert_fake_review/
 # Python
 __pycache__/
 *.pyc

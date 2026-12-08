@@ -104,6 +104,7 @@ def run_category_aware_model(
     y_val,
     X_test_combined,
     y_test,
+    model_path=None,
 ):
     model = LogisticRegression(max_iter=1000, random_state=42)
     model.fit(X_train_combined, y_train)
@@ -128,7 +129,10 @@ def run_category_aware_model(
         "CATEGORY-AWARE MODEL - FINAL TEST RESULTS",
     )
 
-    joblib.dump(model, PROJECT_DIR / "english_category_aware_model.pkl")
+    joblib.dump(
+        model,
+        model_path or PROJECT_DIR / "english_category_aware_model.pkl",
+    )
     return (
         model,
         val_predictions,
