@@ -1,41 +1,67 @@
-#!/usr/bin/env python
-"""Stage 1: train the category model.   python scripts/02_train_category.py --language en"""
-import argparse
-import sys
-from pathlib import Path
+"""TF-IDF + Logistic Regression building blocks.
 
-sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+Shared by the category model (Stage 1) and the baseline backend of the fake model (Stage 2),
+so the vectorizer / classifier settings live in exactly one place (config.yaml).
+"""
+from __future__ import annotations
 
-from src.models.category_model import (
-    category_model_dir, evaluate_category_model, save_category_model, train_category_model,
-)
-from src.utils import get_logger, load_config, load_split, path_from, save_json
+import numpy as np
+from sklearn.feature_extraction.text import TfidfVectorizer
+from sklearn.linear_model import LogisticRegression
+from sklearn.metrics import precision_recall_curve
 
-log = get_logger("02_train_category")
-
-
-def main():
-    ap = argparse.ArgumentParser(description=__doc__)
-    ap.add_argument("--language", choices=["en", "ur", "both"], default="en")
-    ap.add_argument("--config", default=None)
-    args = ap.parse_args()
-
-    cfg = load_config(args.config)
-    for lang in (["en", "ur"] if args.language == "both" else [args.language]):
-        train, val, test = (load_split(lang, s, cfg) for s in ("train", "val", "test"))
-        log.info("[%s] train=%d val=%d test=%d | %d categories",
-                 lang, len(train), len(val), len(test), train["category"].nunique())
-
-        model = train_category_model(train, val, lang, cfg)
-        test_metrics = evaluate_category_model(model, test)
-        save_category_model(model, category_model_dir(cfg, lang))
-        save_json({"validation": model.val_metrics, "test": test_metrics},
-                  path_from(cfg, "results_dir") / "metrics" / f"{lang}_category.json")
-
-        log.info("[%s] category  val acc=%.4f macroF1=%.4f | test acc=%.4f macroF1=%.4f",
-                 lang, model.val_metrics["accuracy"], model.val_metrics["macro_f1"],
-                 test_metrics["accuracy"], test_metrics["macro_f1"])
+from src.utils import FAKE_LABEL, GENUINE_LABEL
 
 
-if __name__ == "__main__":
-    main()
+def build_vectorizer(cfg: dict, language: str) -> TfidfVectorizer:
+    params = dict(cfg["tfidf"])
+    params.update((cfg.get("tfidf_overrides") or {}).get(language, {}))
+    params["ngram_range"] = tuple(params["ngram_range"])
+    return TfidfVectorizer(**params)
+
+
+def make_logreg(params: dict, seed: int) -> LogisticRegression:
+    return LogisticRegression(
+        C=params.get("C", 1.0),
+        max_iter=params.get("max_iter", 1000),
+        class_weight=params.get("class_weight"),
+        random_state=seed,
+    )
+
+
+def fit_logreg(X, y, params: dict, seed: int) -> LogisticRegression:
+    return make_logreg(params, seed).fit(X, y)
+
+
+def positive_scores(clf: LogisticRegression, X, positive=FAKE_LABEL):
+    """P(positive class) for each row."""
+    return clf.predict_proba(X)[:, list(clf.classes_).index(positive)]
+
+
+def select_f1_threshold(y_true, probabilities) -> float:
+    precision, recall, thresholds = precision_recall_curve(
+        y_true,
+        probabilities,
+        pos_label=FAKE_LABEL,
+    )
+    if len(thresholds) == 0:
+        return 0.5
+    f1_scores = (
+        2 * precision[:-1] * recall[:-1]
+        / np.maximum(precision[:-1] + recall[:-1], np.finfo(float).eps)
+    )
+    best_score = f1_scores.max()
+    best_indices = np.flatnonzero(np.isclose(f1_scores, best_score))
+    best_index = min(
+        best_indices,
+        key=lambda idx: abs(thresholds[idx] - 0.5),
+    )
+    return float(thresholds[best_index])
+
+
+def apply_threshold(probabilities, threshold: float):
+    return np.where(
+        np.asarray(probabilities) >= threshold,
+        FAKE_LABEL,
+        GENUINE_LABEL,
+    )
