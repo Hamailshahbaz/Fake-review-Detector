@@ -1,39 +1,37 @@
 # Category-Aware Fake Review Detection (English + Roman Urdu)
 
-The system reads a batch of reviews and, for each one, returns:
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://fake-review-detector-xai.streamlit.app)
+[![Hugging Face Models](https://img.shields.io/badge/%F0%9F%A4%97%20Hugging%20Face-Models-yellow)](https://huggingface.co/hamailshahbaz/fake-review-detector-models)
+
+The system reads product reviews in **English** or **Roman Urdu** and, for each one, returns:
 **category -> fakeness score (0-1) -> label (fake / genuine) -> short explanation.**
 
 ## How it works
-1. **Stage 1 - Category model:** reads the review text and guesses the product category (food, electronics, ...).
-2. **Stage 2 - Fake-review model:** reads the text AND the category and outputs a fakeness score.
-3. **Explainer:** shows why (important words + simple writing-style red flags).
+1. **Stage 1 - Category model:** predicts the product category (food, electronics, ...) from the review text.
+2. **Stage 2 - Fake-review model:** reads the text AND the predicted category and outputs a fakeness score.
+3. **Explainer:** shows why - influential words (model weights or word removal), writing-style cues, and a short explanation written by a Groq LLM (optional) or a rule-based template.
 
-## Setup
+## Quick start (no training needed)
+Trained checkpoints (~2.86 GB across `en/` and `ur/`) are hosted on Hugging Face at
+[`hamailshahbaz/fake-review-detector-models`](https://huggingface.co/hamailshahbaz/fake-review-detector-models), not in GitHub.
+On the first request for a language, `src/pipeline.py` downloads only the needed model folders into `models/` (about 1.4 GB per language). To fit small hosts such as Streamlit Community Cloud (~2.7 GB RAM), only one language's models are kept in memory at a time (`runtime.max_loaded_languages` in `config.yaml`).
+
 ```bash
 git clone https://github.com/Hamailshahbaz/Fake-review-Detector.git
 cd Fake-review-Detector
 python -m venv venv && source venv/bin/activate     # Windows: venv\Scripts\activate
 pip install -r requirements.txt
-cp .env.example .env                                 # then put your own OpenAI key inside
+streamlit run app/streamlit_app.py
 ```
 
-## Get the data
-Datasets are not all stored in GitHub.
-```
-data/raw/
-data/processed/
-data/synthetic/
-```
-Run `python scripts/01_prepare_data.py` to generate and split the processed CSVs in `data/processed/` (`en_train.csv`, `en_val.csv`, `en_test.csv`, and `english_clean.csv`).
-
-## Run order
+## Retraining from scratch (optional)
+Datasets are not all stored in GitHub. Put them in `data/raw/`, `data/processed/` and `data/synthetic/`, then run the steps in order:
 ```bash
-python scripts/01_prepare_data.py     # clean + split -> data/processed/
+python scripts/01_prepare_data.py     # clean + split -> data/processed/ (en_train/val/test.csv, english_clean.csv)
 python scripts/02_train_category.py   # Stage 1
 python scripts/03_train_fake.py       # Stage 2 (text-only AND category-aware)
 python scripts/04_evaluate.py         # metrics, per-category, comparison & confusion matrices
 python scripts/05_run_explanations.py # explanations for human evaluation
-streamlit run app/streamlit_app.py    # demo UI
 ```
 
 ## Repo structure
