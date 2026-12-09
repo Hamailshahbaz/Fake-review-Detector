@@ -9,6 +9,10 @@ thresholds, explanation mode - is handled by src/pipeline.py and config.yaml:
   * then the explanation: a short LLM-written text when an API key is configured and the API answers
     quickly (GROQ_API_KEY env var or Streamlit secret), otherwise a deterministic rule-based text built
     from the key words, model evidence and writing cues.
+
+Model files are not in GitHub: the first request for a language downloads just that language's folders
+from the Hugging Face Hub (HF_REPO_ID / HF_TOKEN from env vars or Streamlit secrets; see src/pipeline.py).
+Only one language is kept in memory at a time to stay within Streamlit Community Cloud's RAM limit.
 """
 from __future__ import annotations
 
@@ -196,9 +200,35 @@ def secret_api_key() -> str | None:
         return None
 
 
+def export_hf_settings() -> None:
+    """Optional: let Streamlit secrets provide HF_TOKEN / HF_REPO_ID (env vars win; src/pipeline.py reads the env)."""
+    for key in ("HF_TOKEN", "HF_REPO_ID"):
+        if os.getenv(key):
+            continue
+        try:
+            value = st.secrets.get(key)
+        except Exception:  # no secrets.toml
+            value = None
+        if value:
+            os.environ[key] = str(value)
+
+
+@st.cache_resource(show_spinner="Loading models (the first run for a language downloads its files, which can take a few minutes)...",
+                   max_entries=1)
+def ensure_models(language: str) -> str:
+    """Download (if needed) and load the models for one language; returns the model name.
+
+    The heavy objects live in src/pipeline.py, which keeps a single language in RAM. This cache only
+    remembers that the language is ready across reruns (max_entries=1 mirrors that single slot), so it
+    never holds a second copy of the models. Exceptions are not cached, so a failed download is retried.
+    """
+    return pipeline.load_models(language).name
+
+
 # --------------------------------------------------------------------------- page
 def main() -> None:
     st.set_page_config(page_title="Fake Review Detector", page_icon="🔍", layout="centered")
+    export_hf_settings()
     st.markdown(CSS, unsafe_allow_html=True)
     st.markdown(
         '<div class="fr-hero"><h1>Fake Review <span>Detector</span></h1>'
@@ -228,6 +258,7 @@ def main() -> None:
 
     # 1) verdict + category (fast) - shown immediately
     try:
+        ensure_models(language)          # first use of a language: download + load (spinner is built in)
         with st.spinner("Analyzing..."):
             results = pipeline.score_reviews([text], language)
     except RuntimeError as e:

@@ -1,9 +1,17 @@
 # Shared settings for the whole project (seeds, paths, thresholds, model names).
 seed: 42
 
+# Trained checkpoints are not in GitHub: missing model folders are downloaded on demand from this Hugging Face
+# repo into paths.models_dir. Env var HF_REPO_ID overrides it; HF_TOKEN (env or Streamlit secret) is only
+# needed for a private repo.
+hf_repo_id: hamailshahbaz/fake-review-detector-models
+
 paths:
-  models_dir: models              # saved checkpoints (not in GitHub)
+  models_dir: models              # saved checkpoints (downloaded from the Hub when missing)
   results_dir: results            # metrics/, figures/
+
+runtime:
+  max_loaded_languages: 1         # language model bundles kept in RAM at once (1 = safe for Streamlit Community Cloud)
 
 # Where each language's split CSVs live: {dir}/{prefix}_{train,val,test}.csv
 languages:

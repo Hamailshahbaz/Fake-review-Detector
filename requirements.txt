@@ -8,6 +8,7 @@ tqdm
 # Deep learning
 torch
 transformers
+huggingface_hub
 datasets
 accelerate
 # Explainability
